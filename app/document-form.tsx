@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+﻿import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -86,7 +86,21 @@ function isValidDateDDMMYYYY(input: string): boolean {
 function normalizeSpaces(s: string) {
   return s.replace(/\s+/g, ' ').trim();
 }
+function formatDateInput(value: string): string {
+  // Оставляем только цифры
+  const digits = value.replace(/\D/g, '').slice(0, 8);
 
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 4) return `${digits.slice(0, 2)}.${digits.slice(2)}`;
+  return `${digits.slice(0, 2)}.${digits.slice(2, 4)}.${digits.slice(4)}`;
+}
+function isDateField(field: FormField): boolean {
+  return (
+    field.placeholder === 'ДД.ММ.ГГГГ' ||
+    field.name === 'date' ||
+    field.name === 'issueDate'
+  );
+}
 function safeJsonParse<T>(raw: string | null, fallback: T): T {
   if (!raw) return fallback;
   try {
@@ -114,10 +128,11 @@ const FIELD_CONFIGS: Record<DocumentType, FormField[]> = {
       pattern: /^\d{2}\.\d{2}\.\d{4}$/,
       errorMessage: 'Введите дату в формате ДД.ММ.ГГГГ',
       validate: (v) => (isValidDateDDMMYYYY(v) ? null : 'Некорректная дата'),
+      
     },
   ],
   zayavlenie: [
-    { name: 'toWhom', label: 'Кому', placeholder: 'Директору ООО "Ромашка" Иванову И.И.', icon: 'person', required: true },
+    { name: 'toWhom', label: 'Кому', placeholder: 'Директору ТОО "Ромашка" Иванову', icon: 'person', required: true },
     { name: 'fromWhom', label: 'От кого', placeholder: 'Петрова П.П.', icon: 'person', required: true },
     { name: 'body', label: 'Текст заявления', placeholder: 'Прошу предоставить отпуск с ...', icon: 'doc.plaintext', multiline: true, required: true },
     {
@@ -134,7 +149,7 @@ const FIELD_CONFIGS: Record<DocumentType, FormField[]> = {
   prikaz: [
     { name: 'number', label: 'Номер приказа', placeholder: '123-к', icon: 'number', required: true },
     { name: 'title', label: 'Заголовок', placeholder: 'О приёме на работу', icon: 'doc.text', required: true },
-    { name: 'content', label: 'Текст приказа', placeholder: 'ПРИКАЗЫВАЮ:\n1. ...', icon: 'doc.richtext', multiline: true, required: true },
+    { name: 'content', label: 'Текст приказа', placeholder: 'ПРИКАЗЫВАЮ:', icon: 'doc.richtext', multiline: true, required: true },
     { name: 'signature', label: 'Подпись', placeholder: 'Директор Иванов И.И.', icon: 'signature', required: true },
     {
       name: 'date',
@@ -389,7 +404,13 @@ export default function DocumentFormScreen() {
   }, [fields]);
 
   const handleChange = useCallback((name: string, value: string) => {
-    setFormData((prev) => ({ ...prev, [name]: value }));
+    let nextValue = value;
+
+    if (name === 'date' || name === 'issueDate') {
+      nextValue = formatDateInput(value);
+    }
+
+    setFormData((prev) => ({ ...prev, [name]: nextValue }));
     setFieldErrors((prev) => {
       if (!prev[name]) return prev;
       const next = { ...prev };
@@ -531,11 +552,18 @@ export default function DocumentFormScreen() {
                     placeholder={field.placeholder}
                     placeholderTextColor={colors.textSecondary}
                     value={formData[field.name] ?? ''}
-                    onChangeText={(text) => handleChange(field.name, text)}
+                    onChangeText={(text) => {
+                      if (isDateField(field)) {
+                        handleChange(field.name, formatDateInput(text));
+                        return;
+                      }
+                      handleChange(field.name, text);
+                    }}
                     multiline={field.multiline}
                     numberOfLines={field.multiline ? 4 : 1}
                     textAlignVertical={field.multiline ? 'top' : 'center'}
-                    keyboardType={field.keyboardType ?? 'default'}
+                    keyboardType={isDateField(field) ? 'numeric' : (field.keyboardType ?? 'default')}
+                    maxLength={isDateField(field) ? 10 : undefined}
                     autoCorrect={false}
                   />
                 </View>
