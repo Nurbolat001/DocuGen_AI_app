@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+﻿import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -284,8 +284,8 @@ const PopularTemplatesList = ({
     <FlatList
       data={POPULAR_TEMPLATES}
       keyExtractor={(item) => item.id}
-      horizontal
-      showsHorizontalScrollIndicator={false}
+      scrollEnabled={false}
+      numColumns={1}
       renderItem={({ item, index }) => (
         <Animated.View
           entering={FadeInDown.delay(300 + index * 100).springify()}
@@ -303,12 +303,14 @@ const PopularTemplatesList = ({
               <View style={[styles.templateIcon, { backgroundColor: item.color + '20' }]}>
                 <IconSymbol name={item.icon as any} size={32} color={item.color} />
               </View>
-              <Text style={[styles.templateTitle, { color: colors.text }]}>{item.title}</Text>
+              <Text style={[styles.templateTitle, { color: colors.text }]}>
+                {item.title}
+              </Text>
             </LinearGradient>
           </TouchableOpacity>
         </Animated.View>
       )}
-      ItemSeparatorComponent={() => <View style={{ width: 16 }} />}
+      ItemSeparatorComponent={() => <View style={{ height: 16 }} />}
       contentContainerStyle={styles.templateList}
     />
   );
@@ -456,8 +458,8 @@ export default function HomeScreen() {
 
           {/* Раздел популярных шаблонов */}
           <View style={styles.section}>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>Популярные шаблоны</Text>
-            <PopularTemplatesList onTemplatePress={handleTemplatePress} colors={colors} />
+            <Text style={[styles.sectionTitle, { height: 50, color: colors.text }]}>Популярные шаблоны</Text>
+            <PopularTemplatesList onTemplatePress={handleTemplatePress} colors={colors}  />
           </View>
 
           {/* Сообщение об ошибке, если есть */}
@@ -621,15 +623,15 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   templateList: {
-    paddingRight: 20,
+    gap: 5,
   },
-  templateCardWrapper: {
+templateCardWrapper: {
+  width: '100%',
+},
+  templateCard: {
+    width: '100%',
     borderRadius: 24,
     overflow: 'hidden',
-  },
-  templateCard: {
-    width: 110,
-    borderRadius: 24,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.1,
@@ -637,9 +639,11 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   templateGradient: {
+    borderRadius: 24,
     paddingVertical: 16,
-    paddingHorizontal: 8,
+    paddingHorizontal: 16,
     alignItems: 'center',
+    flexDirection: 'row',
   },
   templateIcon: {
     width: 56,
@@ -647,12 +651,12 @@ const styles = StyleSheet.create({
     borderRadius: 28,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 8,
+    marginRight: 12,
   },
   templateTitle: {
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: '500',
-    textAlign: 'center',
+    textAlign: 'left',
   },
   emptyState: {
     alignItems: 'center',
